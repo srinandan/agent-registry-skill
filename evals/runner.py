@@ -69,6 +69,7 @@ def _extract_anchor_tokens(expected_text: str) -> list[str]:
             "./scripts/mcp-dashboard.sh",
             "./scripts/skill-dashboard.sh",
             "./scripts/quick-add-gcp-service.sh",
+            "./scripts/export_onemcp_toolspec.py",
         ):
             anchors.append(token)
         elif token.startswith("--") and "=" in token:

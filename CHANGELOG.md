@@ -5,6 +5,13 @@ All notable changes to the Google Cloud Agent Registry Skill are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Google-Managed MCP (OneMCP) ToolSpec Exporter (`export_onemcp_toolspec.py`)** (#24, #25):
+  - Added [`agent-registry/scripts/export_onemcp_toolspec.py`](agent-registry/scripts/export_onemcp_toolspec.py) and offline unit tests in [`tests/test_export_onemcp_toolspec.py`](tests/test_export_onemcp_toolspec.py) to list OneMCP servers from Cloud API Registry (`cloudapiregistry.googleapis.com/v1`), normalize `McpTool` schemas into Agent Registry `toolspec.json` (`McpToolSpec`), and emit or run `gcloud agent-registry services create` / `update` commands.
+  - Updated [`agent-registry/SKILL.md`](agent-registry/SKILL.md), [`README.md`](README.md), [`evals/runner.py`](evals/runner.py), and [`agent-registry/agent_registry.evalset.json`](agent-registry/agent_registry.evalset.json) (36 evaluation cases) to integrate `./scripts/export_onemcp_toolspec.py`, trigger keywords, natural-language examples, and approval/150 KB size guardrails.
+
 ## [0.9.0] - 2026-10-26
 
 ### Added
