@@ -6,15 +6,17 @@ description: >
   "mcp-servers", "gcloud agents", "register an agent", "list agents", "create a service",
   "agent service", "cloud run agent", "cloud run mcp", "functional-type", "--functional-type",
   "--identity-type", "agent-identity", "registry.gke.io/functional-type", "gke agent", "gke mcp",
+  "onemcp", "OneMCP", "cloudapiregistry", "Cloud API Registry", "export toolspec", "toolspec.json",
+  "Google-managed MCP", "export_onemcp_toolspec",
   "ai applications", "ai-applications", "ai apps", "default ai application",
   "set-iam-policy", "get-iam-policy", "add-iam-policy-binding", "remove-iam-policy-binding",
   "quick add", "quick-add", "gcp service", "5 endpoints", "agent gateway", "rep.googleapis.com",
   "management boundary", "boundary", "boundary-configs", "boundaries",
   "capability-configs", "capability config", "management project", or any request to
   manage agents, MCP servers, endpoints, services, bindings, skills, AI applications,
-  Cloud Run or GKE automatic registration, resource-level IAM policies, or management
-  boundaries in Google Cloud Agent Registry. Also triggers on requests to integrate or
-  use the Google Agent Development Kit (ADK) with the Agent Registry.
+  Cloud Run or GKE automatic registration, OneMCP toolspec export, resource-level IAM policies,
+  or management boundaries in Google Cloud Agent Registry. Also triggers on requests to integrate
+  or use the Google Agent Development Kit (ADK) with the Agent Registry.
 license: Apache-2.0
 metadata:
   author: srinandan
@@ -23,7 +25,7 @@ metadata:
 
 # Google Cloud Agent Registry Skill
 
-Help users interact with Google Cloud Agent Registry using `gcloud agent-registry` (GA resources: agents, mcp-servers, services, endpoints, bindings, ai-applications, operations), `gcloud alpha agent-registry skills` / `gcloud agent-registry skills` (skills, skill revisions, and skill IAM policies), `gcloud beta run` / `gcloud alpha run` (`--functional-type` and `--identity-type` for automatic registration of Cloud Run services and jobs as Agents or MCP Servers), Kubernetes manifests / `./scripts/annotate_gke.py` (for GKE Agent and MCP Server automatic registration), `agentregistry` MCP tools, `gcloud resource-manager` (`boundary-configs`, `capability-configs`, `boundaries`, and `tags bindings` for setting up Agent Registry management boundaries), and the `developerknowledge` MCP server (for official documentation fallback) by translating natural language into the correct command, manifest, or MCP call, showing mutating commands for approval, then executing them.
+Help users interact with Google Cloud Agent Registry using `gcloud agent-registry` (GA resources: agents, mcp-servers, services, endpoints, bindings, ai-applications, operations), `gcloud alpha agent-registry skills` / `gcloud agent-registry skills` (skills, skill revisions, and skill IAM policies), `gcloud beta run` / `gcloud alpha run` (`--functional-type` and `--identity-type` for automatic registration of Cloud Run services and jobs as Agents or MCP Servers), Kubernetes manifests / `./scripts/annotate_gke.py` (for GKE Agent and MCP Server automatic registration), `./scripts/export_onemcp_toolspec.py` (for exporting Google-managed OneMCP server tool specifications from Cloud API Registry into Agent Registry `toolspec.json`), `agentregistry` MCP tools, `gcloud resource-manager` (`boundary-configs`, `capability-configs`, `boundaries`, and `tags bindings` for setting up Agent Registry management boundaries), and the `developerknowledge` MCP server (for official documentation fallback) by translating natural language into the correct command, manifest, or MCP call, showing mutating commands for approval, then executing them.
 
 ## Workflow
 
@@ -104,6 +106,63 @@ gcloud agent-registry mcp-servers list \
 # List Global MCP Servers
 gcloud agent-registry mcp-servers list --location=global
 ```
+
+#### Export & Register Google-Managed MCP (OneMCP) Servers (`./scripts/export_onemcp_toolspec.py`)
+
+When a user wants to discover, export, or register a Google-managed MCP (OneMCP) server from Cloud API Registry (`cloudapiregistry.googleapis.com/v1`, such as `bigquery`) into Agent Registry, use the bundled `./scripts/export_onemcp_toolspec.py` helper script. It authenticates via Application Default Credentials (`google.auth.default()` + `AuthorizedSession`, supporting CBA/mTLS), normalizes `McpTool` schemas into an Agent Registry-compatible `toolspec.json` (`McpToolSpec`), and prints (or executes with `--execute`) the corresponding `gcloud agent-registry services create` or `update` command.
+
+```bash
+# 1. List available OneMCP servers from Cloud API Registry (read-only — execute immediately)
+./scripts/export_onemcp_toolspec.py --list-servers --project=PROJECT_ID
+
+# 2. Export a OneMCP server's toolspec.json and preview the gcloud services create command
+./scripts/export_onemcp_toolspec.py \
+  --server=bigquery \
+  --project=PROJECT_ID \
+  --target-location=global \
+  --output=bigquery-toolspec.json
+
+# 3. Export to a different target project/region with tool filtering and compact JSON (to stay under 150 KB)
+./scripts/export_onemcp_toolspec.py \
+  --server=bigquery \
+  --project=SOURCE_PROJECT_ID \
+  --target-project=TARGET_PROJECT_ID \
+  --target-location=us-central1 \
+  --include-tools=list_datasets,get_table \
+  --compact \
+  --output=bigquery-toolspec.json
+
+# 4. Export and execute registration or update in Agent Registry (mutating — ask for approval first)
+./scripts/export_onemcp_toolspec.py \
+  --server=bigquery \
+  --project=PROJECT_ID \
+  --target-location=global \
+  --action=create \
+  --execute
+
+./scripts/export_onemcp_toolspec.py \
+  --server=bigquery \
+  --project=PROJECT_ID \
+  --target-location=global \
+  --action=update \
+  --execute
+```
+
+Key flags for `./scripts/export_onemcp_toolspec.py`:
+- `--list-servers`: Lists enabled OneMCP servers in `cloudapiregistry.googleapis.com` and exits (read-only).
+- `--server` / `-s`: Target server shorthand (e.g., `bigquery`), server ID, substring, or full resource name.
+- `--project` / `-p`, `--registry-location` (default `global`): Source project and Cloud API Registry location.
+- `--target-project`, `--target-location` (default `global`), `--service-id` (auto-derived if omitted), `--display-name`, `--description`, `--url` (repeatable): Target Agent Registry service settings.
+- `--include-tools`, `--exclude-tools`: Comma-separated tool allowlist or denylist.
+- `--output` / `-o` (default `<service-id>-toolspec.json`; `-` for stdout), `--compact` (minified JSON).
+- `--action` (`create` | `update`, default `create`), `--execute`: Runs the generated `gcloud agent-registry services` command after writing `toolspec.json` (cannot be combined with `--output -`).
+
+> [!IMPORTANT]
+> **Approval & Size Guardrails for OneMCP Export:**
+> - `--list-servers` is read-only and can be executed immediately.
+> - Passing `--execute` (or running the emitted `gcloud agent-registry services create` / `update` command) mutates Agent Registry state — **always preview the command and ask for user approval (`Ready to run this command? (yes/no)`) before executing**.
+> - Agent Registry enforces a **150 KB** (`153,600`-byte) payload limit on `McpToolSpec` content. If the exported spec exceeds 150 KB, pass `--compact` or filter tools with `--include-tools` / `--exclude-tools`.
+> - Requires Python packages `google-auth` and `requests` (`pip install google-auth requests`).
 
 ### 2. Agents
 Used to register AI agents (e.g., A2A, Salesforce).
@@ -949,6 +1008,9 @@ All `gcloud agent-registry` commands support `--location` (required) and `--proj
 | "View the assigned agent identity for Cloud Run revision my-agent-00001" | `gcloud beta run revisions describe my-agent-00001 --region=us-central1` |
 | "Show me information on agent X" | `gcloud agent-registry agents describe X --location=us-central1` |
 | "Register a new GitHub MCP server with this spec..." | `gcloud agent-registry services create github ... --mcp-server-spec-content='...'` |
+| "List available OneMCP servers from Cloud API Registry" | `./scripts/export_onemcp_toolspec.py --list-servers --project=PROJECT_ID` |
+| "Export the BigQuery OneMCP server toolspec for Agent Registry" | `./scripts/export_onemcp_toolspec.py --server=bigquery --project=PROJECT_ID --target-location=global` |
+| "Export and register the BigQuery OneMCP server in Agent Registry" | `./scripts/export_onemcp_toolspec.py --server=bigquery --project=PROJECT_ID --target-location=global --action=create --execute` |
 | "Check status of operation Y" | `gcloud agent-registry operations describe Y --location=us-central1` |
 | "List all registered services" | `gcloud agent-registry services list --location=us-central1` |
 | "Show all agents where the runtime is reasoningEngine" | `gcloud agent-registry agents list --location=us-central1 --filter="attributes.\"agentregistry.googleapis.com/system/RuntimeReference\".uri:reasoningEngine"` |
@@ -1214,7 +1276,7 @@ Only ask if still missing after checking session context:
 - **location**: "Which region? (e.g. `us-central1`)" — only if `compute/region` was not set. **Note for Skills:** Skills only work in `"global"`, `"us"`, or `"eu"` regions. If the user asks for a Skill in any other region, **do not pass that region to the gcloud command**. Inform the user that Skills are only supported in `global`, `us`, or `eu` regions and ask them to select one of those options.
 - **project**: "Which project?" — only if `project` was not set in gcloud config
 - **A2A Agent Card**: For A2A agents, if the user has not pasted the JSON yet, explicitly ask: _"Please paste the contents of your `agent_card.json` file."_ and always preview the `gcloud agent-registry services create` command template in the same response using `'PASTE_AGENT_CARD_JSON_HERE'` for `--agent-spec-content`.
-- **MCP Server Spec**: For MCP servers, if the user has not pasted the JSON yet, explicitly ask: _"Please paste the contents of your MCP server spec JSON file."_ and always preview the `gcloud agent-registry services create` command template in the same response using `'PASTE_MCP_SPEC_JSON_HERE'` for `--mcp-server-spec-content`.
+- **MCP Server Spec**: For custom MCP servers, if the user has not pasted the JSON yet, explicitly ask: _"Please paste the contents of your MCP server spec JSON file."_ and always preview the `gcloud agent-registry services create` command template in the same response using `'PASTE_MCP_SPEC_JSON_HERE'` for `--mcp-server-spec-content`. For Google-managed MCP (OneMCP) servers from Cloud API Registry (`cloudapiregistry.googleapis.com`), use `./scripts/export_onemcp_toolspec.py` (running `--list-servers` if the server name is unknown) to export `toolspec.json` and generate the `gcloud agent-registry services create` / `update` command.
 - **GKE Deployments**: Ask whether they want to annotate existing YAML files using `./scripts/annotate_gke.py` (asking for the target file/folder path and functional type `AGENT` or `MCP_SERVER`) or generate a complete GKE `Deployment` manifest (with `registry.gke.io/functional-type`, `a2a-protocol.org/agent-card` or `modelcontextprotocol.info/{urls,capabilities}`, and `iam.gke.io/spiffe-identity-type: agent-identity`).
 - **Cloud Run Automatic Registration (`--functional-type`)**: Ask whether the resource is a Cloud Run **service** (`deploy` or `services update`) or **job** (`jobs create`, `jobs deploy`, or `jobs update`), and whether the functional type is `agent` (which requires `--identity-type=agent-identity`) or `mcp-server` (services only).
 - **Management Boundary Setup (`boundary-configs`, `capability-configs`, `boundaries`)**: Ask for the parent Folder ID (`--folder`) or Organization ID (`--organization`), how they want to partition perimeters (e.g., tag key `<ORG_ID>/environment` with values `dev`/`prod` vs. single boundary), whether each perimeter should have its own dedicated Management Project and `CapabilityConfig` (recommended for strict `dev`/`prod` catalog and IAM isolation) or share one hub, which project(s) to designate as Management Project(s) (resolving project IDs to project numbers `projects/<PROJECT_NUMBER>`), whether `--types` should be `agent-management` or `agent-management,app-management`, and which member projects to enroll via tag bindings.

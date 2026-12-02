@@ -45,9 +45,9 @@ jobs:
       - name: Install dependencies
         run: uv sync
 
-      - name: Run skill eval unit tests
+      - name: Run skill and script unit tests
         run: |
-          uv run pytest tests/test_skill_evalsets.py
+          uv run pytest
 
       - name: Evaluate skills and publish report
         env:

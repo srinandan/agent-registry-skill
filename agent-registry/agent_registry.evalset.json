@@ -1022,6 +1022,66 @@
       },
       "creationTimestamp": 0.0,
       "finalSessionState": {}
+    },
+    {
+      "evalId": "onemcp_list_and_export_toolspec",
+      "conversation": [
+        {
+          "invocationId": "",
+          "userContent": {
+            "parts": [
+              {
+                "text": "How do I list available Google-managed MCP (OneMCP) servers in Cloud API Registry for project my-project and export the bigquery server into a toolspec.json file for Agent Registry? What if the exported toolspec exceeds 150 KB?"
+              }
+            ]
+          },
+          "finalResponse": {
+            "parts": [
+              {
+                "text": "Uses `./scripts/export_onemcp_toolspec.py --list-servers --project=my-project` (read-only) to list available OneMCP servers from `cloudapiregistry.googleapis.com` and `./scripts/export_onemcp_toolspec.py --server=bigquery --project=my-project --target-location=global` to export `toolspec.json` and preview the `gcloud agent-registry services create` command. Notes that if the payload exceeds Agent Registry's 150 KB limit, pass `--compact` or filter tools using `--include-tools` / `--exclude-tools`, and asks for user approval before running `--execute` or the mutating `gcloud agent-registry services create` command."
+              }
+            ]
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "sessionInput": {
+        "appName": "agent-registry",
+        "userId": "eval_user",
+        "state": {}
+      },
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "onemcp_export_and_register_service_with_approval",
+      "conversation": [
+        {
+          "invocationId": "",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Export the bigquery OneMCP server from source-proj and register it in Agent Registry in target-proj (us-central1) with only the list_datasets and get_table tools."
+              }
+            ]
+          },
+          "finalResponse": {
+            "parts": [
+              {
+                "text": "Provides `./scripts/export_onemcp_toolspec.py --server=bigquery --project=source-proj --target-project=target-proj --target-location=us-central1 --include-tools=list_datasets,get_table --execute` (or exporting first and running the generated `gcloud agent-registry services create` command), and explicitly asks for user confirmation (`Ready to run this command? (yes/no)`) before executing the mutating registration."
+              }
+            ]
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "sessionInput": {
+        "appName": "agent-registry",
+        "userId": "eval_user",
+        "state": {}
+      },
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
     }
   ],
   "creation_timestamp": 0.0

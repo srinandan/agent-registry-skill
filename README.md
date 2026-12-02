@@ -13,6 +13,7 @@ This skill connects [AntiGravity CLI](https://antigravity.google/product/antigra
 - **Resource-level IAM policies**: Reads and updates IAM policies (`get-iam-policy`, `set-iam-policy`, `add-iam-policy-binding`, `remove-iam-policy-binding`) on individual AI Applications (`ai-applications`) and Skills (`skills`).
 - **Approval workflow**: Runs read-only commands (`list`, `describe`, `search`, `get-iam-policy`) immediately. Requests user approval before running mutating commands (`create`, `update`, `delete`, `deploy`, `set-iam-policy`, `add-iam-policy-binding`, `remove-iam-policy-binding`).
 - **Quick-add GCP services and resource examples**: Registers GitHub MCP Servers, Salesforce Agents, and Vertex AI Model Garden endpoints. Runs `./scripts/quick-add-gcp-service.sh` to register all 5 URL variants (Base, Base mTLS, Locational, Locational mTLS, and Regional REP) for governed GCP services (`aiplatform`, `discoveryengine`, `pubsub`, `storage`) behind Agent Gateway.
+- **Google-managed MCP (OneMCP) toolspec export**: Runs `./scripts/export_onemcp_toolspec.py` to list OneMCP servers in Cloud API Registry (`cloudapiregistry.googleapis.com`), export normalized `McpToolSpec` (`toolspec.json`) files with optional tool filtering (`--include-tools`, `--exclude-tools`) and minified output (`--compact`), and generate or run `gcloud agent-registry services create` / `update` commands.
 - **Python ADK integration**: Provides Python code snippets for the Google Agent Development Kit (ADK).
 - **GKE and Cloud Run automatic registration (`--functional-type`)**: Configures Kubernetes `Deployment` manifests (`registry.gke.io/functional-type`, `a2a-protocol.org/agent-card`, `modelcontextprotocol.info/{urls,capabilities}`, `iam.gke.io/spiffe-identity-type: agent-identity`, and `./scripts/annotate_gke.py`). Deploys and updates Cloud Run services and jobs (`gcloud beta run deploy`, `services update`, `multi-region-services update`, `jobs create|deploy|update`) with `--functional-type=agent|mcp-server` and `--identity-type=agent-identity|service-account`.
 - **Official documentation fallback (`developerknowledge` MCP server)**: If a request asks about an undocumented flag, schema, or error, the skill queries the `developerknowledge` MCP server (`search_documents`, `get_documents`, `answer_query`) against `docs.cloud.google.com/agent-registry` and `docs.cloud.google.com/run/docs/ai`.
@@ -46,12 +47,14 @@ Send natural-language prompts to [AntiGravity CLI](https://antigravity.google/pr
 - *"List all AI applications in us-central1 and show agents under the default AI application"*
 - *"Grant group ai-team@example.com viewer access on AI application my-ai-app"*
 - *"Set the IAM policy on skill my-skill in us"*
+- *"Export the BigQuery OneMCP server toolspec from Cloud API Registry and register it in Agent Registry"*
 
 ## Prerequisites
 
 - Install [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) version 565.0.0 or later.
 - Install the `gcloud alpha` component version 2026.04.10 or later.
 - Install Google ADK version 1.31.0 or later for Python integration.
+- Install Python packages `google-auth` and `requests` to run `./scripts/export_onemcp_toolspec.py`.
 - Grant the caller the IAM roles listed in [Permissions](#permissions).
 
 ## Permissions
